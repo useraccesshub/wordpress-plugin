@@ -11,9 +11,9 @@
     }
   ],
   "support": {
-    "issues": "https://github.com/sjoudry/useraccesshub-wordpress-plugin/issues",
+    "issues": "https://github.com/useraccesshub/wordpress-plugin/issues",
     "support": "https://wordpress.org/support/plugin/useraccesshub/",
-    "source": "https://github.com/sjoudry/useraccesshub-wordpress-plugin"
+    "source": "https://github.com/useraccesshub/wordpress-plugin"
   },
   "require-dev": {
       "squizlabs/php_codesniffer": "^3.7",
