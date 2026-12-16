@@ -133,5 +133,4 @@ final class Options {
 			return isset( $options[ $option_name ] ) ? $options[ $option_name ] : '';
 		}
 	}
-
 }

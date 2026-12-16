@@ -38,11 +38,9 @@ final class Actions {
 	/**
 	 * Login Message.
 	 *
-	 * @param string|NULL $message The existing login message.
-	 *
 	 * @since 1.0.0
 	 */
-	public function login_footer( $message ) {
+	public function login_footer() {
 		if ( isset( $_GET['action'] ) ) { // phpcs:ignore
 			if ( 'lostpassword' === $_GET['action'] ) { // phpcs:ignore
 				print '<div class="useraccesshub_wrapper">';
