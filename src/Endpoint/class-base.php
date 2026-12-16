@@ -198,14 +198,14 @@ class Base {
 	/**
 	 * Validate request body.
 	 *
-	 * @param string $body       The body of the request.
-	 * @param array  $properties The properties required for the body.
+	 * @param string|null $body       The body of the request.
+	 * @param array       $properties The properties required for the body.
 	 *
 	 * @return string[] The array of errors.
 	 *
 	 * @since 1.0.0
 	 */
-	protected function validate_body( string $body = null, array $properties = array() ) {
+	protected function validate_body( $body = null, array $properties = array() ) {
 		$errors = array();
 
 		if ( empty( $body ) ) {

@@ -39,7 +39,7 @@ class Sso extends Base {
 
 				// The initial request will hit this URL, which will redirect immediately to the User Access Hub for user login/validation.
 				case 'GET':
-					header( 'Location: https://www.useraccesshub.com/sso/request?site=' . $authentication['useraccesshub_site_id'], 302 );
+					header( 'Location: https://www.useraccesshub.com/sso/request?site=' . rawurlencode( Options::site_id() ), 302 );
 					exit;
 
 				// Once the user has logged into the User Access Hub and is validated, the hub will post a signed message to the site, signalling that the user is good to go.

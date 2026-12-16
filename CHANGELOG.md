@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Fixed the SSO redirect to the hub, which sent an empty site ID.
+- Removed an implicitly nullable parameter that PHP 8.4 deprecates.
+- Upgraded development tools: WordPress Coding Standards 3.4.1 (security advisory), PHPStan 2; PHPStan now runs without a WordPress install.
+
 ## User Access Hub 1.0.3, 2024-05-02
 
 - Added the ability to override configuration values.
