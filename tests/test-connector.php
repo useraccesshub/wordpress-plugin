@@ -127,7 +127,7 @@ class Test_Connector extends TestCase {
 		$this->assertSame( self::NOW, $this->connector->connected()['connected'] );
 
 		// The exchange reported the platform and the managed roles only.
-		$this->assertSame( 'wordpress', $this->exchanged['platform'] ); // phpcs:ignore WordPress.WP.CapitalPDangit.MisspelledInText
+		$this->assertSame( 'wordpress', $this->exchanged['platform'] );
 		$names = array_column( $this->exchanged['roles'], 'machine_name' );
 		$this->assertContains( 'editor', $names );
 		$this->assertNotContains( 'administrator', $names );

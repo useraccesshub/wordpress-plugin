@@ -60,6 +60,11 @@
 	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
 		<exclude-pattern>/tests/*</exclude-pattern>
 	</rule>
+	<!-- Tests compare the hub's platform name, "wordpress", which the fixer
+	     would capitalize. -->
+	<rule ref="WordPress.WP.CapitalPDangit">
+		<exclude-pattern>/tests/*</exclude-pattern>
+	</rule>
 	<!-- The bootstrap loads one of the two TestCase_Base classes. -->
 	<rule ref="Generic.Classes.DuplicateClassName">
 		<exclude-pattern>/tests/includes/*</exclude-pattern>

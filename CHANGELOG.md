@@ -35,6 +35,13 @@ at "Not connected".
   be used. It works once within 15 minutes (only its hash is kept), asks
   for a click before logging in, and starts a session of at most an hour,
   recorded in the log.
+- The hub's signed requests at /?rest_route=/useraccesshub/v1/verify,
+  roles, notifications and packages. Notifications carry each person's
+  whole state with a version; a removal takes away the managed roles,
+  blocks the account and ends its sessions. The package report is
+  WordPress's version, the active plugins and the active theme; plugins and
+  themes whose Update URI isn't wordpress.org are marked custom. Other
+  plugins' REST authentication errors don't apply to these endpoints.
 - Requires WordPress 5.0 and PHP 7.3.
 - Development: PHPStan level 6, WPCS with PHP 7.3 compatibility, PHPUnit
   with WordPress's test suite, and GitHub Actions CI with gitleaks.

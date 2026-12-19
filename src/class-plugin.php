@@ -79,6 +79,7 @@ final class Plugin {
 		add_action( Checks::CRON_HOOK, array( self::class, 'hourly' ) );
 		add_action( 'admin_init', array( self::class, 'schedule' ) );
 		add_action( 'rest_api_init', array( Rest::class, 'routes' ) );
+		add_filter( 'rest_authentication_errors', array( Rest::class, 'authentication_errors' ), PHP_INT_MAX );
 		Login_Page::register();
 		Session_Guard::register();
 		Break_Glass::register();
