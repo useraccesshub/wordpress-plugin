@@ -42,6 +42,14 @@ at "Not connected".
   WordPress's version, the active plugins and the active theme; plugins and
   themes whose Update URI isn't wordpress.org are marked custom. Other
   plugins' REST authentication errors don't apply to these endpoints.
+- Users: a User Access Hub column (Linked, Blocked, —) and "Hub: linked"
+  and "Hub: blocked" views. A linked account's profile says it logs in
+  through the hub, keeps its email (it comes from the hub), has no
+  password fields, and shows the hub account, when it was linked, the
+  last login and which roles the hub manages.
+- Settings › User Access Hub › Log: logins, refusals, linked and blocked
+  accounts, break-glass and settings changes from the last 90 days, 25 a
+  page, filtered by event and account or email. Tokens are never logged.
 - Requires WordPress 5.0 and PHP 7.3.
 - Development: PHPStan level 6, WPCS with PHP 7.3 compatibility, PHPUnit
   with WordPress's test suite, and GitHub Actions CI with gitleaks.

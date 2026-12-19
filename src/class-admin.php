@@ -61,7 +61,7 @@ final class Admin {
 	 * @return void
 	 */
 	public static function styles( $hook ) {
-		if ( 'settings_page_' . self::PAGE === $hook ) {
+		if ( in_array( $hook, array( 'settings_page_' . self::PAGE, 'users.php' ), true ) ) {
 			wp_enqueue_style( 'useraccesshub-admin', plugins_url( 'includes/css/admin.css', USERACCESSHUB_FILE ), array(), USERACCESSHUB_VERSION );
 		}
 	}
@@ -154,6 +154,7 @@ final class Admin {
 			'connection' => __( 'Connection', 'useraccesshub' ),
 			'roles'      => __( 'Managed roles', 'useraccesshub' ),
 			'login'      => __( 'Login', 'useraccesshub' ),
+			'log'        => __( 'Log', 'useraccesshub' ),
 		);
 		$tab  = isset( $tabs[ $tab ] ) ? $tab : 'connection';
 
@@ -185,10 +186,76 @@ final class Admin {
 			self::roles_tab();
 		} elseif ( 'login' === $tab ) {
 			self::login_tab();
+		} elseif ( 'log' === $tab ) {
+			self::log_tab();
 		} else {
 			self::connection_tab();
 		}
 		echo '</div>';
+	}
+
+	/**
+	 * The Log tab: what the plugin did in the last 90 days, 25 a page.
+	 *
+	 * @return void
+	 */
+	private static function log_tab() {
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Only filters what's shown.
+		$group   = isset( $_GET['event'] ) ? sanitize_key( wp_unslash( $_GET['event'] ) ) : '';
+		$account = isset( $_GET['account'] ) ? trim( sanitize_text_field( wp_unslash( $_GET['account'] ) ) ) : '';
+		$paged   = isset( $_GET['paged'] ) ? max( 1, absint( $_GET['paged'] ) ) : 1;
+		// phpcs:enable WordPress.Security.NonceVerification.Recommended
+		$result = Log::find( $group, $account, $paged );
+		$pages  = max( 1, (int) ceil( $result['total'] / Log::PER_PAGE ) );
+
+		echo '<p>' . esc_html__( 'What User Access Hub did on this site in the last 90 days. Times are in the site\'s time zone.', 'useraccesshub' ) . '</p>';
+		echo '<form method="get" action="' . esc_url( admin_url( 'options-general.php' ) ) . '"><div class="tablenav top"><div class="alignleft actions">';
+		echo '<input type="hidden" name="page" value="' . esc_attr( self::PAGE ) . '"><input type="hidden" name="tab" value="log">';
+		echo '<label for="useraccesshub-event" class="screen-reader-text">' . esc_html__( 'Event', 'useraccesshub' ) . '</label><select id="useraccesshub-event" name="event"><option value="">' . esc_html__( 'All events', 'useraccesshub' ) . '</option>';
+		foreach ( Log::groups() as $id => $info ) {
+			echo '<option value="' . esc_attr( $id ) . '"' . selected( $group, $id, false ) . '>' . esc_html( $info[0] ) . '</option>';
+		}
+		echo '</select> <label for="useraccesshub-account" class="screen-reader-text">' . esc_html__( 'Account or email', 'useraccesshub' ) . '</label>';
+		echo '<input type="search" id="useraccesshub-account" name="account" value="' . esc_attr( $account ) . '" placeholder="' . esc_attr__( 'Account or email', 'useraccesshub' ) . '"> ';
+		echo '<input type="submit" class="button" value="' . esc_attr__( 'Filter', 'useraccesshub' ) . '"></div>';
+		echo '<div class="tablenav-pages"><span class="displaying-num">';
+		/* translators: %s: a number of entries. */
+		echo esc_html( sprintf( _n( '%s item', '%s items', $result['total'], 'useraccesshub' ), number_format_i18n( $result['total'] ) ) ) . '</span> ';
+		echo wp_kses_post(
+			(string) paginate_links(
+				array(
+					'base'      => add_query_arg( 'paged', '%#%' ),
+					'format'    => '',
+					'current'   => min( $paged, $pages ),
+					'total'     => $pages,
+					'prev_text' => '&lsaquo;',
+					'next_text' => '&rsaquo;',
+				)
+			)
+		);
+		echo '</div><br class="clear"></div></form>';
+
+		echo '<table class="widefat striped"><thead><tr><th scope="col">' . esc_html__( 'Time', 'useraccesshub' ) . '</th><th scope="col">' . esc_html__( 'Event', 'useraccesshub' ) . '</th><th scope="col">' . esc_html__( 'Account', 'useraccesshub' ) . '</th><th scope="col">' . esc_html__( 'Details', 'useraccesshub' ) . '</th></tr></thead><tbody>';
+		if ( array() === $result['entries'] ) {
+			echo '<tr><td colspan="4">' . esc_html__( 'Nothing logged.', 'useraccesshub' ) . '</td></tr>';
+		}
+		foreach ( $result['entries'] as $entry ) {
+			$label = esc_html( Log::label( (string) $entry->event ) );
+			if ( in_array( $entry->event, array( 'refused', 'break_glass', 'blocked' ), true ) ) {
+				$label = '<strong>' . $label . '</strong>';
+			}
+			$user = (int) $entry->user_id > 0 ? get_userdata( (int) $entry->user_id ) : false;
+			if ( $user instanceof \WP_User ) {
+				$who = esc_html( $user->display_name !== $user->user_login ? $user->user_login . ' (' . $user->display_name . ')' : $user->user_login );
+				if ( current_user_can( 'edit_user', $user->ID ) ) {
+					$who = '<a href="' . esc_url( get_edit_user_link( $user->ID ) ) . '">' . $who . '</a>';
+				}
+			} else {
+				$who = '' === (string) $entry->account ? '—' : esc_html( (string) $entry->account );
+			}
+			echo '<tr><td>' . esc_html( self::date( (int) $entry->time ) ) . '</td><td>' . $label . '</td><td>' . $who . '</td><td>' . esc_html( (string) $entry->message ) . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped above.
+		}
+		echo '</tbody></table>';
 	}
 
 	/**

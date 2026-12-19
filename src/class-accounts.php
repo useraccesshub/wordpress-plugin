@@ -31,6 +31,7 @@ final class Accounts {
 	const META_LINKED  = 'uah_linked';
 	const META_VERSION = 'uah_version';
 	const META_BLOCKED = 'uah_blocked';
+	const META_LOGIN   = 'uah_last_login';
 	const SUB_PATTERN  = '/^uahu_[0-9a-z]{26}$/';
 
 	/**
@@ -181,7 +182,7 @@ final class Accounts {
 	 * @return void
 	 */
 	public function unlink( $user_id ) {
-		foreach ( array( self::META_SUB, self::META_LINKED, self::META_VERSION, self::META_BLOCKED ) as $key ) {
+		foreach ( array( self::META_SUB, self::META_LINKED, self::META_VERSION, self::META_BLOCKED, self::META_LOGIN ) as $key ) {
 			delete_user_meta( $user_id, $key );
 		}
 	}

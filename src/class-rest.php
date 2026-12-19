@@ -259,8 +259,23 @@ final class Rest {
 			),
 			Settings::session_lifetime()
 		);
-		/* translators: %s: a hub user ID. */
-		Log::add( 'login', sprintf( __( 'Logged in through User Access Hub as %s.', 'useraccesshub' ), $result['sub'] ), $user );
+		update_user_meta( $user->ID, Accounts::META_LOGIN, Clock::now() );
+		$labels = array();
+		foreach ( Managed_Roles::available() as $role => $label ) {
+			if ( in_array( $role, $user->roles, true ) ) {
+				$labels[] = $label;
+			}
+		}
+		Log::add(
+			'login',
+			sprintf(
+				/* translators: 1: role names, 2: a date and time. */
+				__( 'Logged in through User Access Hub. Roles: %1$s. Session until %2$s.', 'useraccesshub' ),
+				array() === $labels ? __( 'none', 'useraccesshub' ) : implode( ', ', $labels ),
+				Admin::date( Clock::now() + Settings::session_lifetime() )
+			),
+			$user
+		);
 		return self::redirect( Site::origin() . $result['return_to'] );
 	}
 

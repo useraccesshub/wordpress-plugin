@@ -88,6 +88,7 @@ final class Plugin {
 		}
 		if ( is_admin() ) {
 			Admin::register();
+			User_Screens::register();
 		}
 	}
 
