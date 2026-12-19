@@ -431,7 +431,7 @@ final class Admin {
 		printf(
 			'<p class="description">%s <a href="%s">%s</a> (<code>wp option update useraccesshub_site_id …</code>).</p>',
 			esc_html__( 'Setting up sites from a deployment script?', 'useraccesshub' ),
-			esc_url( 'https://docs.useraccesshub.com/' ),
+			esc_url( 'https://docs.useraccesshub.com/guides/install/#connecting-from-a-deployment-script' ),
 			esc_html__( 'Connect with the API instead', 'useraccesshub' )
 		);
 	}

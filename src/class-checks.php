@@ -27,7 +27,7 @@ final class Checks {
 	const OPTION_RAN      = 'useraccesshub_checks_ran';
 	const OPTION_MESSAGE  = 'useraccesshub_last_message';
 	const OPTION_VERIFIED = 'useraccesshub_verified';
-	const FIREWALL_DOCS   = 'https://docs.useraccesshub.com/';
+	const FIREWALL_DOCS   = 'https://docs.useraccesshub.com/guides/firewalls/';
 
 	/**
 	 * The connection.

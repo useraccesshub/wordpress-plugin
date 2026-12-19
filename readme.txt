@@ -32,7 +32,7 @@ User Access Hub is a paid service. **Includes 24 free credits: two sites free fo
 2. Go to **Settings › User Access Hub** and choose **Connect to User Access Hub**. You'll sign up or log in, and approve the site.
 3. In the hub, give people access to the site, with their roles.
 
-The guides are at [docs.useraccesshub.com](https://docs.useraccesshub.com/).
+Start with [Connect your first site](https://docs.useraccesshub.com/getting-started/connect/); all the guides are at [docs.useraccesshub.com](https://docs.useraccesshub.com/).
 
 == External services ==
 
