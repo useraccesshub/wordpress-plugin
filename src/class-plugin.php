@@ -60,7 +60,7 @@ final class Plugin {
 	 * The shared objects, built when first asked for, keyed by their
 	 * getter's name.
 	 *
-	 * @var array{connection?: Connection, origins?: Origins, key_set?: Key_Set, token_verifier?: Token_Verifier, managed_roles?: Managed_Roles, connector?: Connector, checks?: Checks}
+	 * @var array{connection?: Connection, origins?: Origins, key_set?: Key_Set, token_verifier?: Token_Verifier, managed_roles?: Managed_Roles, connector?: Connector, checks?: Checks, accounts?: Accounts, sign_in?: Sign_In}
 	 */
 	private static $services = array();
 
@@ -78,6 +78,8 @@ final class Plugin {
 		add_action( 'plugins_loaded', array( self::class, 'upgrade' ), 1 );
 		add_action( Checks::CRON_HOOK, array( self::class, 'hourly' ) );
 		add_action( 'admin_init', array( self::class, 'schedule' ) );
+		add_action( 'rest_api_init', array( Rest::class, 'routes' ) );
+		Login_Page::register();
 		if ( is_admin() ) {
 			Admin::register();
 		}
@@ -190,10 +192,34 @@ final class Plugin {
 	}
 
 	/**
+	 * The linked accounts.
+	 *
+	 * @return Accounts
+	 */
+	public static function accounts() {
+		if ( ! isset( self::$services['accounts'] ) ) {
+			self::$services['accounts'] = new Accounts( self::managed_roles() );
+		}
+		return self::$services['accounts'];
+	}
+
+	/**
+	 * Logging in through the hub.
+	 *
+	 * @return Sign_In
+	 */
+	public static function sign_in() {
+		if ( ! isset( self::$services['sign_in'] ) ) {
+			self::$services['sign_in'] = new Sign_In( self::connection(), self::connector(), self::token_verifier(), self::accounts() );
+		}
+		return self::$services['sign_in'];
+	}
+
+	/**
 	 * Uses other objects instead of the shared ones, for tests. Called with
 	 * nothing, forgets them all.
 	 *
-	 * @param array{connection?: Connection, origins?: Origins, key_set?: Key_Set, token_verifier?: Token_Verifier, managed_roles?: Managed_Roles, connector?: Connector, checks?: Checks} $services Keyed by the getter's name.
+	 * @param array{connection?: Connection, origins?: Origins, key_set?: Key_Set, token_verifier?: Token_Verifier, managed_roles?: Managed_Roles, connector?: Connector, checks?: Checks, accounts?: Accounts, sign_in?: Sign_In} $services Keyed by the getter's name.
 	 * @return void
 	 */
 	public static function replace( array $services = array() ) {

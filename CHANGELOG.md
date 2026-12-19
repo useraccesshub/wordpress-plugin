@@ -18,6 +18,13 @@ at "Not connected".
   (which the hub can't reach). Failures show on the Dashboard.
 - A Connect notice on the Dashboard and Plugins page until the site is
   connected, and a Settings link on the Plugins page.
+- Log in with User Access Hub above the login form: a state and nonce, a
+  SameSite=None state cookie, and the hub's signed token posted back to
+  /?rest_route=/useraccesshub/v1/sso. Accounts are linked by the hub user ID
+  (uah_sub); an account with the same email converts (new random password,
+  application passwords deleted, sessions ended), otherwise one is created.
+  The hub sets the managed roles; other roles stay. Refusals return to the
+  login page with the reason.
 - Requires WordPress 5.0 and PHP 7.3.
 - Development: PHPStan level 6, WPCS with PHP 7.3 compatibility, PHPUnit
   with WordPress's test suite, and GitHub Actions CI with gitleaks.

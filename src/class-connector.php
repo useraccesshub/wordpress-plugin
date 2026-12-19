@@ -106,6 +106,7 @@ final class Connector {
 				'user_id'  => (int) $user_id,
 				'origin'   => $origin,
 				'started'  => $now,
+				'expires'  => $now + self::LIFETIME,
 			),
 			self::LIFETIME
 		);
@@ -186,7 +187,9 @@ final class Connector {
 	public function finish( $user_id, array $query ) {
 		$state   = isset( $query['state'] ) && is_string( $query['state'] ) ? $query['state'] : '';
 		$started = '' !== $state && strlen( $state ) <= 255 ? get_transient( self::TRANSIENT . self::key( $state ) ) : false;
-		if ( ! is_array( $started ) || ! isset( $started['user_id'], $started['verifier'], $started['origin'] ) || (int) $started['user_id'] !== (int) $user_id ) {
+		if ( ! is_array( $started ) || ! isset( $started['user_id'], $started['verifier'], $started['origin'], $started['expires'] )
+			|| (int) $started['user_id'] !== (int) $user_id
+			|| (int) $started['expires'] <= Clock::now() ) {
 			throw new Connect_Failed( 'expired', __( 'This connection request has expired or was started by someone else. Connect again.', 'useraccesshub' ) );
 		}
 		// Each state is used once, whatever happens next.

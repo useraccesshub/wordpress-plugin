@@ -1,4 +1,56 @@
-.useraccesshub_wrapper {
-	margin: 0 auto;
-	width: 320px;
+/* Log in with User Access Hub: the plugin's only styling on the login page. */
+.useraccesshub-login {
+	margin: 0 0 16px;
+}
+
+.login .useraccesshub-login-button,
+.login .useraccesshub-login-button:visited {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 10px;
+	box-sizing: border-box;
+	width: 100%;
+	min-height: 44px;
+	padding: 10px 16px;
+	border: 0;
+	border-radius: 4px;
+	background: #1f2937;
+	color: #fff;
+	font: 600 15px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+	text-decoration: none;
+}
+
+.login .useraccesshub-login-button:hover {
+	background: #111827;
+	color: #fff;
+}
+
+.login .useraccesshub-login-button:focus {
+	outline: 2px solid #2271b1;
+	outline-offset: 2px;
+	box-shadow: none;
+}
+
+.useraccesshub-login-button svg {
+	flex: none;
+	width: 18px;
+	height: 20px;
+	color: #fbbf24;
+}
+
+.useraccesshub-or {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	margin: 0 0 16px;
+	color: #646970;
+	font-size: 13px;
+}
+
+.useraccesshub-or::before,
+.useraccesshub-or::after {
+	content: "";
+	flex: 1;
+	border-top: 1px solid #dcdcde;
 }

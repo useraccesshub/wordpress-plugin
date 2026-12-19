@@ -13,6 +13,9 @@ if ( false === $useraccesshub_suite || '' === $useraccesshub_suite ) {
 	$useraccesshub_suite = dirname( __DIR__ ) . '/vendor/wp-phpunit/wp-phpunit';
 }
 
+// The plugin keeps cookies in \$_COOKIE instead of sending them.
+define( 'USERACCESSHUB_TESTING', true );
+
 require_once dirname( __DIR__ ) . '/vendor/autoload.php';
 require_once $useraccesshub_suite . '/includes/functions.php';
 
