@@ -81,11 +81,12 @@ final class Admin {
 	/**
 	 * A date and time in the site's formats and time zone.
 	 *
-	 * @param int $time A Unix time.
+	 * @param int         $time A Unix time.
+	 * @param string|null $format A date format, or the site's date and time.
 	 * @return string
 	 */
-	public static function date( $time ) {
-		$format = get_option( 'date_format' ) . ' ' . get_option( 'time_format' );
+	public static function date( $time, $format = null ) {
+		$format = null === $format ? get_option( 'date_format' ) . ' ' . get_option( 'time_format' ) : $format;
 		if ( function_exists( 'wp_date' ) ) {
 			return (string) wp_date( $format, $time );
 		}

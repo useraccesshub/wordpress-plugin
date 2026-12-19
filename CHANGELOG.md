@@ -31,6 +31,10 @@ at "Not connected".
   ended and sent to the login page with the reason. Passwords (the login
   form, XML-RPC), password resets and application passwords are refused
   for linked accounts, and so is any login without a session.
+- `wp uah login-link <user>`: a one-time login link for when the hub can't
+  be used. It works once within 15 minutes (only its hash is kept), asks
+  for a click before logging in, and starts a session of at most an hour,
+  recorded in the log.
 - Requires WordPress 5.0 and PHP 7.3.
 - Development: PHPStan level 6, WPCS with PHP 7.3 compatibility, PHPUnit
   with WordPress's test suite, and GitHub Actions CI with gitleaks.

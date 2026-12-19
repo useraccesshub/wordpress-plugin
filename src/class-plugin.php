@@ -81,6 +81,10 @@ final class Plugin {
 		add_action( 'rest_api_init', array( Rest::class, 'routes' ) );
 		Login_Page::register();
 		Session_Guard::register();
+		Break_Glass::register();
+		if ( defined( 'WP_CLI' ) && WP_CLI ) {
+			\WP_CLI::add_command( 'uah', Cli::class );
+		}
 		if ( is_admin() ) {
 			Admin::register();
 		}
