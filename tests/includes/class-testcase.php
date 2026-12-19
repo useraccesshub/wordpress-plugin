@@ -38,6 +38,8 @@ abstract class TestCase extends TestCase_Base {
 		$_POST    = array();
 		$_GET     = array();
 		$_REQUEST = array();
+		// Older WordPress test cases keep the admin screen between tests.
+		$GLOBALS['current_screen'] = null; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Resetting it, as newer test cases do.
 		Clock::set( null );
 		Plugin::replace();
 		parent::tear_down();

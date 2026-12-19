@@ -25,6 +25,12 @@ at "Not connected".
   application passwords deleted, sessions ended), otherwise one is created.
   The hub sets the managed roles; other roles stay. Refusals return to the
   login page with the reason.
+- Accounts linked to User Access Hub get in only through the hub: every
+  request checks that the session was made by the hub (within the Login
+  tab's session length) or by break-glass (an hour); other sessions are
+  ended and sent to the login page with the reason. Passwords (the login
+  form, XML-RPC), password resets and application passwords are refused
+  for linked accounts, and so is any login without a session.
 - Requires WordPress 5.0 and PHP 7.3.
 - Development: PHPStan level 6, WPCS with PHP 7.3 compatibility, PHPUnit
   with WordPress's test suite, and GitHub Actions CI with gitleaks.

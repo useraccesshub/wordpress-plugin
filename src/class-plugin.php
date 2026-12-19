@@ -80,6 +80,7 @@ final class Plugin {
 		add_action( 'admin_init', array( self::class, 'schedule' ) );
 		add_action( 'rest_api_init', array( Rest::class, 'routes' ) );
 		Login_Page::register();
+		Session_Guard::register();
 		if ( is_admin() ) {
 			Admin::register();
 		}
