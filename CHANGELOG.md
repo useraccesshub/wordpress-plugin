@@ -58,6 +58,8 @@ at "Not connected".
   `wp uah disconnect --accounts=keep|remove-roles|delete [--reassign=<user>]`
   chooses first. Deleting the plugin removes its settings, log and the
   links on accounts.
+- readme.txt rewritten for 2.0.0: what it does, the pricing, getting
+  started, and the external services it uses with what each is sent.
 - Requires WordPress 5.0 and PHP 7.3.
 - Development: PHPStan level 6, WPCS with PHP 7.3 compatibility, PHPUnit
   with WordPress's test suite, and GitHub Actions CI with gitleaks.
