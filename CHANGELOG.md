@@ -50,6 +50,14 @@ at "Not connected".
 - Settings › User Access Hub › Log: logins, refusals, linked and blocked
   accounts, break-glass and settings changes from the last 90 days, 25 a
   page, filtered by event and account or email. Tokens are never logged.
+- Disconnect asks what happens to the linked accounts: keep them as
+  normal accounts (the default), remove their roles, or delete them and
+  give their content to another account. The plugin's Deactivate link asks
+  the same question ("Disconnect and deactivate"); deactivating from the
+  command line or in bulk keeps the accounts and logs it.
+  `wp uah disconnect --accounts=keep|remove-roles|delete [--reassign=<user>]`
+  chooses first. Deleting the plugin removes its settings, log and the
+  links on accounts.
 - Requires WordPress 5.0 and PHP 7.3.
 - Development: PHPStan level 6, WPCS with PHP 7.3 compatibility, PHPUnit
   with WordPress's test suite, and GitHub Actions CI with gitleaks.

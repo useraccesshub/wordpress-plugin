@@ -60,7 +60,7 @@ final class Plugin {
 	 * The shared objects, built when first asked for, keyed by their
 	 * getter's name.
 	 *
-	 * @var array{connection?: Connection, origins?: Origins, key_set?: Key_Set, token_verifier?: Token_Verifier, managed_roles?: Managed_Roles, connector?: Connector, checks?: Checks, accounts?: Accounts, sign_in?: Sign_In}
+	 * @var array{connection?: Connection, origins?: Origins, key_set?: Key_Set, token_verifier?: Token_Verifier, managed_roles?: Managed_Roles, connector?: Connector, checks?: Checks, accounts?: Accounts, sign_in?: Sign_In, disconnector?: Disconnector}
 	 */
 	private static $services = array();
 
@@ -75,6 +75,7 @@ final class Plugin {
 		}
 		self::$booted = true;
 		register_activation_hook( USERACCESSHUB_FILE, array( self::class, 'upgrade' ) );
+		register_deactivation_hook( USERACCESSHUB_FILE, array( Disconnector::class, 'deactivated' ) );
 		add_action( 'plugins_loaded', array( self::class, 'upgrade' ), 1 );
 		add_action( Checks::CRON_HOOK, array( self::class, 'hourly' ) );
 		add_action( 'admin_init', array( self::class, 'schedule' ) );
@@ -223,10 +224,42 @@ final class Plugin {
 	}
 
 	/**
+	 * Disconnecting.
+	 *
+	 * @return Disconnector
+	 */
+	public static function disconnector() {
+		if ( ! isset( self::$services['disconnector'] ) ) {
+			self::$services['disconnector'] = new Disconnector( self::accounts() );
+		}
+		return self::$services['disconnector'];
+	}
+
+	/**
+	 * Removes everything the plugin stored: options, transients, the
+	 * links on accounts, its tables and its scheduled checks. Runs when the
+	 * plugin is deleted.
+	 *
+	 * @return void
+	 */
+	public static function uninstall() {
+		global $wpdb;
+		wp_clear_scheduled_hook( Checks::CRON_HOOK );
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery
+		$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s", 'useraccesshub\\_%', '\\_transient\\_useraccesshub\\_%', '\\_transient\\_timeout\\_useraccesshub\\_%' ) );
+		foreach ( array( Accounts::META_SUB, Accounts::META_LINKED, Accounts::META_VERSION, Accounts::META_BLOCKED, Accounts::META_LOGIN, Break_Glass::META ) as $key ) {
+			delete_metadata( 'user', 0, $key, '', true );
+		}
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery
+		wp_cache_flush();
+		Schema::uninstall();
+	}
+
+	/**
 	 * Uses other objects instead of the shared ones, for tests. Called with
 	 * nothing, forgets them all.
 	 *
-	 * @param array{connection?: Connection, origins?: Origins, key_set?: Key_Set, token_verifier?: Token_Verifier, managed_roles?: Managed_Roles, connector?: Connector, checks?: Checks, accounts?: Accounts, sign_in?: Sign_In} $services Keyed by the getter's name.
+	 * @param array{connection?: Connection, origins?: Origins, key_set?: Key_Set, token_verifier?: Token_Verifier, managed_roles?: Managed_Roles, connector?: Connector, checks?: Checks, accounts?: Accounts, sign_in?: Sign_In, disconnector?: Disconnector} $services Keyed by the getter's name.
 	 * @return void
 	 */
 	public static function replace( array $services = array() ) {

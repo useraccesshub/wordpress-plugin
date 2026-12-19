@@ -53,6 +53,63 @@ final class Cli {
 	}
 
 	/**
+	 * Disconnects the site from User Access Hub.
+	 *
+	 * The site ID is removed, so nobody can log in through the hub here.
+	 * Managed roles and login settings are kept. Run it before
+	 * `wp plugin deactivate`, which keeps the accounts.
+	 *
+	 * ## OPTIONS
+	 *
+	 * [--accounts=<accounts>]
+	 * : What happens to the accounts linked to the hub.
+	 * ---
+	 * default: keep
+	 * options:
+	 *   - keep
+	 *   - remove-roles
+	 *   - delete
+	 * ---
+	 *
+	 * [--reassign=<user>]
+	 * : With --accounts=delete: the account (ID, username or email) that gets their content.
+	 *
+	 * [--yes]
+	 * : Don't ask to confirm.
+	 *
+	 * ## EXAMPLES
+	 *
+	 *     wp uah disconnect
+	 *     wp uah disconnect --accounts=delete --reassign=robin --yes
+	 *
+	 * @param array<int, string>    $args  The arguments.
+	 * @param array<string, string> $assoc The options.
+	 * @return void
+	 */
+	public function disconnect( $args, $assoc ) {
+		unset( $args );
+		$mode     = isset( $assoc['accounts'] ) ? $assoc['accounts'] : 'keep';
+		$reassign = null;
+		if ( 'delete' === $mode ) {
+			$user = isset( $assoc['reassign'] ) ? self::user( $assoc['reassign'] ) : null;
+			if ( null === $user ) {
+				\WP_CLI::error( 'With --accounts=delete, give --reassign: the account that gets their content.' );
+				return;
+			}
+			$reassign = $user->ID;
+		}
+		$count = count( Plugin::accounts()->all() );
+		\WP_CLI::confirm( sprintf( 'Disconnect from User Access Hub, with %d linked account(s): %s?', $count, $mode ), $assoc );
+		try {
+			$counts = Plugin::disconnector()->disconnect( $mode, $reassign, get_current_user_id() );
+		} catch ( \InvalidArgumentException $e ) {
+			\WP_CLI::error( $e->getMessage() );
+			return;
+		}
+		\WP_CLI::success( sprintf( 'Disconnected. Linked accounts: %d kept, %d with roles removed, %d deleted.', $counts['kept'], $counts['removed_roles'], $counts['deleted'] ) );
+	}
+
+	/**
 	 * Finds an account by ID, email address or username.
 	 *
 	 * @param string $name The ID, email address or username.

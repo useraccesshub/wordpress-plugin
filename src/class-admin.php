@@ -35,6 +35,7 @@ final class Admin {
 		add_action( 'admin_post_useraccesshub_run_checks', array( self::class, 'handle_run_checks' ) );
 		add_action( 'admin_post_useraccesshub_roles', array( self::class, 'handle_roles' ) );
 		add_action( 'admin_post_useraccesshub_login', array( self::class, 'handle_login' ) );
+		add_action( 'admin_post_useraccesshub_disconnect', array( self::class, 'handle_disconnect' ) );
 		add_action( 'admin_notices', array( self::class, 'notices' ) );
 		add_filter( 'plugin_action_links_' . plugin_basename( USERACCESSHUB_FILE ), array( self::class, 'action_links' ) );
 	}
@@ -101,6 +102,10 @@ final class Admin {
 	 */
 	public static function action_links( $links ) {
 		array_unshift( $links, '<a href="' . esc_url( self::url() ) . '">' . esc_html__( 'Settings', 'useraccesshub' ) . '</a>' );
+		// Deactivating disconnects, so it asks about the linked accounts first.
+		if ( isset( $links['deactivate'] ) && current_user_can( self::CAPABILITY ) && self::has_connection() ) {
+			$links['deactivate'] = '<a href="' . esc_url( self::url( 'disconnect', array( 'deactivate' => '1' ) ) ) . '">' . esc_html__( 'Deactivate', 'useraccesshub' ) . '</a>';
+		}
 		return $links;
 	}
 
@@ -156,7 +161,14 @@ final class Admin {
 			'login'      => __( 'Login', 'useraccesshub' ),
 			'log'        => __( 'Log', 'useraccesshub' ),
 		);
-		$tab  = isset( $tabs[ $tab ] ) ? $tab : 'connection';
+		if ( 'disconnect' === $tab && self::has_connection() ) {
+			echo '<div class="wrap useraccesshub">';
+			self::show_flash();
+			self::disconnect_page();
+			echo '</div>';
+			return;
+		}
+		$tab = isset( $tabs[ $tab ] ) ? $tab : 'connection';
 
 		echo '<div class="wrap useraccesshub">';
 		echo '<h1>' . esc_html__( 'User Access Hub', 'useraccesshub' ) . '</h1>';
@@ -192,6 +204,107 @@ final class Admin {
 			self::connection_tab();
 		}
 		echo '</div>';
+	}
+
+	/**
+	 * Whether there's anything to disconnect: a site ID, or accounts still
+	 * linked.
+	 *
+	 * @return bool
+	 */
+	private static function has_connection() {
+		return Plugin::connection()->is_connected() || array() !== Plugin::accounts()->all();
+	}
+
+	/**
+	 * Disconnect, or Disconnect and deactivate: what happens to the linked
+	 * accounts.
+	 *
+	 * @return void
+	 */
+	private static function disconnect_page() {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only picks the wording.
+		$deactivate = isset( $_GET['deactivate'] );
+		$accounts   = Plugin::accounts();
+		$linked     = array();
+		$blocked    = array();
+		foreach ( $accounts->all() as $user_id ) {
+			$user = get_userdata( $user_id );
+			if ( $user instanceof \WP_User ) {
+				$name = $user->display_name !== $user->user_login ? $user->user_login . ' (' . $user->display_name . ')' : $user->user_login;
+				if ( $accounts->is_blocked( $user_id ) ) {
+					$blocked[] = $name;
+				} else {
+					$linked[] = $name;
+				}
+			}
+		}
+		$site = Connector::site_name();
+		if ( $deactivate ) {
+			echo '<h1>' . esc_html__( 'Deactivate User Access Hub', 'useraccesshub' ) . '</h1>';
+			/* translators: %s: the site's name. */
+			echo '<h2>' . esc_html( sprintf( __( 'Deactivating disconnects %s from User Access Hub', 'useraccesshub' ), $site ) ) . '</h2>';
+			echo '<p>' . esc_html__( 'Once the plugin is off, nothing makes linked accounts log in through the hub, so it disconnects first.', 'useraccesshub' ) . '</p>';
+		} else {
+			echo '<h1>' . esc_html__( 'User Access Hub', 'useraccesshub' ) . '</h1>';
+			/* translators: %s: the site's name. */
+			echo '<h2>' . esc_html( sprintf( __( 'Disconnect %s from User Access Hub?', 'useraccesshub' ), $site ) ) . '</h2>';
+		}
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+		wp_nonce_field( 'useraccesshub_disconnect' );
+		echo '<input type="hidden" name="action" value="useraccesshub_disconnect">';
+		if ( $deactivate ) {
+			echo '<input type="hidden" name="deactivate" value="1">';
+		}
+		$count = count( $linked ) + count( $blocked );
+		if ( 0 === $count ) {
+			echo '<p>' . esc_html__( 'No accounts are linked to the hub.', 'useraccesshub' ) . '</p><input type="hidden" name="accounts" value="keep">';
+		} else {
+			echo '<fieldset><legend><strong>';
+			/* translators: %s: a number of accounts. */
+			echo esc_html( sprintf( _n( 'What should happen to the %s account linked to the hub?', 'What should happen to the %s accounts linked to the hub?', $count, 'useraccesshub' ), number_format_i18n( $count ) ) );
+			echo '</strong></legend>';
+			$choices = array(
+				'keep'         => array( __( 'Keep them as normal accounts', 'useraccesshub' ), __( 'They keep their roles and content. Their passwords are random, so each person uses Lost your password? on the login page to set one.', 'useraccesshub' ) ),
+				'remove-roles' => array( __( 'Remove their roles', 'useraccesshub' ), __( "They keep their content but can't do anything here until an administrator gives them a role. WordPress has no blocked status, so this is the closest.", 'useraccesshub' ) ),
+				'delete'       => array( __( 'Delete them', 'useraccesshub' ), __( 'Their posts and pages are kept and given to the account you choose below.', 'useraccesshub' ) ),
+			);
+			foreach ( $choices as $value => $choice ) {
+				printf(
+					'<p><label><input type="radio" name="accounts" value="%s"%s> <strong>%s</strong></label><br><span class="description">%s</span></p>',
+					esc_attr( $value ),
+					checked( 'keep', $value, false ),
+					esc_html( $choice[0] ),
+					esc_html( $choice[1] )
+				);
+			}
+			echo '<p><label for="useraccesshub-reassign">' . esc_html__( 'Give their content to', 'useraccesshub' ) . '</label> ';
+			wp_dropdown_users(
+				array(
+					'name'    => 'reassign',
+					'id'      => 'useraccesshub-reassign',
+					'exclude' => array_diff( $accounts->all(), array( get_current_user_id() ) ),
+					'show'    => 'display_name_with_login',
+				)
+			);
+			echo '</p></fieldset>';
+			if ( array() !== $linked ) {
+				/* translators: %s: a number of accounts. */
+				echo '<details><summary>' . esc_html( sprintf( _n( 'Show the %s account', 'Show the %s accounts', count( $linked ), 'useraccesshub' ), number_format_i18n( count( $linked ) ) ) ) . '</summary><p>' . esc_html( implode( ', ', $linked ) ) . '</p></details>';
+			}
+			if ( array() !== $blocked ) {
+				/* translators: %s: account names. */
+				echo '<p>' . esc_html( sprintf( __( '%s, which the hub blocked, already has no managed role. It\'s deleted if you choose Delete them; otherwise it stays as it is.', 'useraccesshub' ), implode( ', ', $blocked ) ) ) . '</p>';
+			}
+			echo '<p class="description">' . esc_html__( "Your own account is never removed or deleted here; if it's linked, it's kept as a normal account.", 'useraccesshub' ) . '</p>';
+		}
+		echo '<ul class="ul-disc">';
+		echo '<li>' . esc_html__( 'The site ID is removed, so nobody can log in through the hub here.', 'useraccesshub' ) . '</li>';
+		echo '<li>' . esc_html__( 'Managed roles and login settings are kept in case you connect again. Deleting the plugin removes them, with its log.', 'useraccesshub' ) . '</li>';
+		echo '<li>' . esc_html__( 'The hub notices at its next check and shows the site as disconnected. To stop paying for it, a group owner removes it in User Access Hub.', 'useraccesshub' ) . '</li>';
+		echo '</ul><p>';
+		submit_button( $deactivate ? __( 'Disconnect and deactivate', 'useraccesshub' ) : __( 'Disconnect', 'useraccesshub' ), 'useraccesshub-danger', 'submit', false );
+		echo ' <a class="button" href="' . esc_url( $deactivate ? admin_url( 'plugins.php' ) : self::url() ) . '">' . esc_html__( 'Cancel', 'useraccesshub' ) . '</a></p></form>';
 	}
 
 	/**
@@ -708,6 +821,37 @@ final class Admin {
 		}
 		self::flash( 'success', esc_html__( 'Settings saved.', 'useraccesshub' ) );
 		self::redirect( self::url( 'login' ) );
+	}
+
+	/**
+	 * Disconnect, and Disconnect and deactivate.
+	 *
+	 * @return void
+	 */
+	public static function handle_disconnect() {
+		self::guard();
+		check_admin_referer( 'useraccesshub_disconnect' );
+		$mode       = isset( $_POST['accounts'] ) ? sanitize_key( wp_unslash( $_POST['accounts'] ) ) : 'keep';
+		$reassign   = isset( $_POST['reassign'] ) ? absint( $_POST['reassign'] ) : 0;
+		$deactivate = ! empty( $_POST['deactivate'] );
+		$back       = self::url( 'disconnect', $deactivate ? array( 'deactivate' => '1' ) : array() );
+		try {
+			Plugin::disconnector()->disconnect( $mode, 'delete' === $mode ? $reassign : null, get_current_user_id() );
+		} catch ( \InvalidArgumentException $e ) {
+			self::flash( 'error', esc_html( $e->getMessage() ) );
+			self::redirect( $back );
+			return;
+		}
+		if ( $deactivate ) {
+			if ( ! function_exists( 'deactivate_plugins' ) ) {
+				require_once ABSPATH . 'wp-admin/includes/plugin.php';
+			}
+			deactivate_plugins( plugin_basename( USERACCESSHUB_FILE ) );
+			self::redirect( add_query_arg( 'deactivate', 'true', admin_url( 'plugins.php' ) ) );
+			return;
+		}
+		self::flash( 'success', esc_html__( 'Disconnected from User Access Hub.', 'useraccesshub' ) );
+		self::redirect( self::url() );
 	}
 
 	/**
