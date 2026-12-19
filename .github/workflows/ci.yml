@@ -1,0 +1,129 @@
+# Checks for the WordPress plugin. See design/v2/testing.md §1 and §7 in the
+# docs repo.
+#
+# - static: gitleaks, composer audit, WPCS (with PHP 7.3 compatibility) and
+#   PHPStan level 6.
+# - tests: PHPUnit with WordPress's own test suite, on the oldest and newest
+#   WordPress the plugin supports. The oldest needs the PHPUnit its test
+#   suite was written for.
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  GITLEAKS_VERSION: '8.30.1'
+
+jobs:
+  static:
+    name: Static analysis
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # gitleaks scans the whole history.
+          fetch-depth: 0
+
+      - name: gitleaks
+        run: |
+          set -eu
+          file="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          base="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
+          cd "$RUNNER_TEMP"
+          curl -fsSLO "${base}/${file}"
+          curl -fsSL "${base}/gitleaks_${GITLEAKS_VERSION}_checksums.txt" | grep " ${file}\$" | sha256sum -c -
+          tar -xzf "${file}" gitleaks
+          cd "$GITHUB_WORKSPACE"
+          "$RUNNER_TEMP/gitleaks" git --redact --no-banner --verbose .
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+          tools: composer:v2
+
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/composer
+          key: composer-${{ hashFiles('composer.lock') }}
+
+      - run: composer install --no-interaction --no-progress
+      - run: composer audit
+      - run: vendor/bin/phpcs
+      - run: vendor/bin/phpstan analyse --no-progress --memory-limit=1G
+
+  tests:
+    name: PHPUnit, WordPress ${{ matrix.wordpress }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Keep in step with the uah-wp50 and uah-wp72 test sites
+          # (useraccesshub/operations, local-sites/sites.csv).
+          - wordpress: '5.0.32'
+            php: '7.3'
+            lowest: true
+          - wordpress: '7.2'
+            php: '8.4'
+            lowest: false
+    services:
+      db:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      WP_CORE_DIR: ${{ github.workspace }}/../wordpress
+      WP_TESTS_DB_HOST: 127.0.0.1
+      WP_TESTS_DB_USER: root
+      WP_TESTS_DB_PASSWORD: root
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mysqli, openssl
+          coverage: none
+          tools: composer:v2
+
+      - name: WordPress ${{ matrix.wordpress }}
+        run: |
+          set -eu
+          mkdir -p "$WP_CORE_DIR"
+          curl -fsSL "https://wordpress.org/wordpress-${{ matrix.wordpress }}.tar.gz" | tar -xz --strip-components=1 -C "$WP_CORE_DIR"
+
+      - name: Test tools for WordPress ${{ matrix.wordpress }}
+        if: matrix.lowest
+        run: |
+          set -eu
+          # PHPStan and the coding standards need a newer PHP, and the static
+          # job runs them. WordPress 5.0's test suite runs on PHPUnit 6, which
+          # has security advisories: it's only ever run here, never shipped.
+          composer remove --dev --no-update --no-interaction php-stubs/wp-cli-stubs phpcompatibility/phpcompatibility-wp phpstan/extension-installer phpstan/phpstan squizlabs/php_codesniffer szepeviktor/phpstan-wordpress wp-coding-standards/wpcs
+          composer config audit.block-insecure false
+          composer require --dev --no-update --no-interaction "wp-phpunit/wp-phpunit:${{ matrix.wordpress }}" "phpunit/phpunit:^6.5" "yoast/phpunit-polyfills:^1.1"
+          rm composer.lock
+
+      - run: composer install --no-interaction --no-progress
+        if: ${{ !matrix.lowest }}
+      - run: composer update --no-interaction --no-progress
+        if: matrix.lowest
+
+      - run: vendor/bin/phpunit

@@ -1,27 +1,27 @@
 <?php
 /**
- * Plugin Name:  User Access Hub
- * Plugin URI:   https://www.useraccesshub.com
- * Description:  Plugin to allow user authentication through the User Access Hub.
- * Version:      1.0.3
- * Author:       Scott Joudry
- * Author URI:   https://profiles.wordpress.org/sjoudry/
- * License:      GPL2
- * License URI:  https://www.gnu.org/licenses/gpl-2.0.html
- * Requires PHP: 7
+ * Plugin Name:       User Access Hub
+ * Plugin URI:        https://www.useraccesshub.com/
+ * Description:       Log in to this site through User Access Hub, and manage who can log in, with which roles, from one place.
+ * Version:           2.0.0-dev
+ * Requires at least: 5.0
+ * Requires PHP:      7.3
+ * Author:            User Access Hub
+ * Author URI:        https://www.useraccesshub.com/
+ * License:           GPL-2.0-or-later
+ * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
+ * Text Domain:       useraccesshub
  *
  * @package useraccesshub
- * @since 1.0.0
  */
 
-// If this file is called directly, abort.
-if ( ! defined( 'WPINC' ) ) {
-	die;
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
 }
+
+define( 'USERACCESSHUB_VERSION', '2.0.0-dev' );
+define( 'USERACCESSHUB_FILE', __FILE__ );
 
 require_once __DIR__ . '/autoload.php';
 
-use UserAccessHub\Plugin;
-
-$useraccesshub = Plugin::get_instance();
-$useraccesshub->init();
+UserAccessHub\Plugin::boot();

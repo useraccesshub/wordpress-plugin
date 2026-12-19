@@ -1,0 +1,12 @@
+<?php
+/**
+ * What WordPress and the plugin file define, for PHPStan, which runs
+ * without a WordPress install.
+ *
+ * @package useraccesshub
+ */
+
+define( 'ABSPATH', '/' );
+define( 'WPINC', 'wp-includes' );
+define( 'USERACCESSHUB_VERSION', '2.0.0-dev' );
+define( 'USERACCESSHUB_FILE', dirname( __DIR__ ) . '/useraccesshub.php' );

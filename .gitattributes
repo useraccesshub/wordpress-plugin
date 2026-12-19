@@ -1,0 +1,12 @@
+# Left out of release archives: development files only.
+/.github export-ignore
+/.gitattributes export-ignore
+/.gitignore export-ignore
+/.vscode export-ignore
+/composer.json export-ignore
+/composer.lock export-ignore
+/phpcs.xml.dist export-ignore
+/phpstan.neon export-ignore
+/phpunit.xml.dist export-ignore
+/tests export-ignore
+/vendor export-ignore

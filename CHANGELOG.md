@@ -1,6 +1,18 @@
 # Changelog
 
-## Unreleased
+## 2.0.0, unreleased
+
+Version 2 connects to User Access Hub with a Connect button and holds no keys
+or secrets. Version 1's settings are removed on upgrade, so the site starts
+at "Not connected".
+
+- Removed version 1's on/off switch, API key, public key, handshake, default
+  role and "allow local login" settings, and its `/spoke/api/*` endpoints.
+- Requires WordPress 5.0 and PHP 7.3.
+- Development: PHPStan level 6, WPCS with PHP 7.3 compatibility, PHPUnit
+  with WordPress's test suite, and GitHub Actions CI with gitleaks.
+
+## 1.x
 
 - Fixed the SSO redirect to the hub, which sent an empty site ID.
 - Removed an implicitly nullable parameter that PHP 8.4 deprecates.
