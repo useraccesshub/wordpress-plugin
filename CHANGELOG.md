@@ -8,6 +8,16 @@ at "Not connected".
 
 - Removed version 1's on/off switch, API key, public key, handshake, default
   role and "allow local login" settings, and its `/spoke/api/*` endpoints.
+- Settings › User Access Hub: Connection (Connect to User Access Hub, waiting
+  for approval, connected with the checks, and Connect this environment for
+  a copy at a new address), Managed roles (every role but administrator
+  ticked on install; administrator is admin-level and asks to confirm) and
+  Login (session length, where to go after logging in).
+- Checks every hour on WP-Cron and with Run checks now: the hub's keys, the
+  server clock, HTTPS, messages from the hub, and a WordPress in a folder
+  (which the hub can't reach). Failures show on the Dashboard.
+- A Connect notice on the Dashboard and Plugins page until the site is
+  connected, and a Settings link on the Plugins page.
 - Requires WordPress 5.0 and PHP 7.3.
 - Development: PHPStan level 6, WPCS with PHP 7.3 compatibility, PHPUnit
   with WordPress's test suite, and GitHub Actions CI with gitleaks.

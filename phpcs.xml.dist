@@ -57,7 +57,7 @@
 	<rule ref="WordPress.Security">
 		<exclude-pattern>/tests/*</exclude-pattern>
 	</rule>
-	<rule ref="WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound">
+	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
 		<exclude-pattern>/tests/*</exclude-pattern>
 	</rule>
 	<!-- The bootstrap loads one of the two TestCase_Base classes. -->

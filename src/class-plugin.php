@@ -60,7 +60,7 @@ final class Plugin {
 	 * The shared objects, built when first asked for, keyed by their
 	 * getter's name.
 	 *
-	 * @var array{connection?: Connection, origins?: Origins, key_set?: Key_Set, token_verifier?: Token_Verifier}
+	 * @var array{connection?: Connection, origins?: Origins, key_set?: Key_Set, token_verifier?: Token_Verifier, managed_roles?: Managed_Roles, connector?: Connector, checks?: Checks}
 	 */
 	private static $services = array();
 
@@ -76,6 +76,69 @@ final class Plugin {
 		self::$booted = true;
 		register_activation_hook( USERACCESSHUB_FILE, array( self::class, 'upgrade' ) );
 		add_action( 'plugins_loaded', array( self::class, 'upgrade' ), 1 );
+		add_action( Checks::CRON_HOOK, array( self::class, 'hourly' ) );
+		add_action( 'admin_init', array( self::class, 'schedule' ) );
+		if ( is_admin() ) {
+			Admin::register();
+		}
+	}
+
+	/**
+	 * The hourly job: the checks, and forgetting what's no longer needed.
+	 *
+	 * @return void
+	 */
+	public static function hourly() {
+		self::checks()->run();
+		Token_Verifier::purge();
+		Log::purge();
+	}
+
+	/**
+	 * Makes sure the hourly job is scheduled.
+	 *
+	 * @return void
+	 */
+	public static function schedule() {
+		if ( false === wp_next_scheduled( Checks::CRON_HOOK ) ) {
+			wp_schedule_event( Clock::now() + MINUTE_IN_SECONDS, 'hourly', Checks::CRON_HOOK );
+		}
+	}
+
+	/**
+	 * The managed roles.
+	 *
+	 * @return Managed_Roles
+	 */
+	public static function managed_roles() {
+		if ( ! isset( self::$services['managed_roles'] ) ) {
+			self::$services['managed_roles'] = new Managed_Roles();
+		}
+		return self::$services['managed_roles'];
+	}
+
+	/**
+	 * The Connect button's flow.
+	 *
+	 * @return Connector
+	 */
+	public static function connector() {
+		if ( ! isset( self::$services['connector'] ) ) {
+			self::$services['connector'] = new Connector( self::connection(), self::origins(), self::managed_roles() );
+		}
+		return self::$services['connector'];
+	}
+
+	/**
+	 * The site's checks of its connection.
+	 *
+	 * @return Checks
+	 */
+	public static function checks() {
+		if ( ! isset( self::$services['checks'] ) ) {
+			self::$services['checks'] = new Checks( self::connection(), self::key_set(), self::origins() );
+		}
+		return self::$services['checks'];
 	}
 
 	/**
@@ -130,7 +193,7 @@ final class Plugin {
 	 * Uses other objects instead of the shared ones, for tests. Called with
 	 * nothing, forgets them all.
 	 *
-	 * @param array{connection?: Connection, origins?: Origins, key_set?: Key_Set, token_verifier?: Token_Verifier} $services Keyed by the getter's name.
+	 * @param array{connection?: Connection, origins?: Origins, key_set?: Key_Set, token_verifier?: Token_Verifier, managed_roles?: Managed_Roles, connector?: Connector, checks?: Checks} $services Keyed by the getter's name.
 	 * @return void
 	 */
 	public static function replace( array $services = array() ) {
@@ -158,6 +221,8 @@ final class Plugin {
 		// Version 1 served its endpoints through a rewrite rule.
 		delete_option( 'rewrite_rules' );
 		Schema::install();
+		Managed_Roles::install_default();
+		self::schedule();
 		update_option( self::OPTION_SCHEMA, self::SCHEMA );
 	}
 }

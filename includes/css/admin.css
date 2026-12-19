@@ -1,0 +1,31 @@
+/* Settings › User Access Hub. */
+.useraccesshub .useraccesshub-admin-level {
+	display: inline-block;
+	margin-left: 4px;
+	padding: 0 6px;
+	border-radius: 3px;
+	background: #fcf0e3;
+	color: #8a4b0f;
+	font-size: 12px;
+	font-weight: 600;
+	line-height: 20px;
+}
+
+.useraccesshub .useraccesshub-error {
+	color: #b32d2e;
+}
+
+.useraccesshub .useraccesshub-warning {
+	color: #8a4b0f;
+}
+
+.useraccesshub .useraccesshub-danger {
+	border-color: #b32d2e;
+	color: #b32d2e;
+}
+
+.useraccesshub .useraccesshub-danger:hover,
+.useraccesshub .useraccesshub-danger:focus {
+	border-color: #8a2424;
+	color: #8a2424;
+}
