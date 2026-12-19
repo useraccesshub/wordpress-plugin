@@ -24,4 +24,6 @@ tests_add_filter(
 );
 
 require $useraccesshub_suite . '/includes/bootstrap.php';
+require_once __DIR__ . ( method_exists( 'WP_UnitTestCase', 'set_up' ) ? '/includes/class-testcase-base.php' : '/includes/class-testcase-base-legacy.php' );
 require_once __DIR__ . '/includes/class-testcase.php';
+require_once __DIR__ . '/includes/class-fake-hub.php';

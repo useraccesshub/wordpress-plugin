@@ -108,6 +108,7 @@ jobs:
           set -eu
           mkdir -p "$WP_CORE_DIR"
           curl -fsSL "https://wordpress.org/wordpress-${{ matrix.wordpress }}.tar.gz" | tar -xz --strip-components=1 -C "$WP_CORE_DIR"
+          mkdir -p "$WP_CORE_DIR/wp-content/uploads"
 
       - name: Test tools for WordPress ${{ matrix.wordpress }}
         if: matrix.lowest

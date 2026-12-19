@@ -42,7 +42,19 @@ ddev exec bash -c 'rm -rf /tmp/uah && mkdir /tmp/uah \
 
 Tests are therefore written for PHPUnit 6.5 to 9: `set_up()` and
 `tear_down()` instead of `setUp()` and `tearDown()`, and the assertions the
-PHPUnit Polyfills provide.
+PHPUnit Polyfills provide. WordPress 5.9 added both to its test case; for
+older WordPress, `includes/class-testcase-base-legacy.php` adds them, and the
+bootstrap picks the base class that fits.
+
+## The fake hub
+
+The tests never contact User Access Hub. `includes/class-fake-hub.php` makes
+an RSA key for each test, signs what the hub signs (SSO tokens and hub-to-site
+requests), and answers the plugin's requests to `https://api.hub.test`
+through `pre_http_request`: the key set at `/v1/hub/keys` (with an ETag), and
+whatever a test adds to its `routes`. Every request is recorded. A token from
+another `Fake_Hub` stands in for a forgery. `TestCase` fixes the clock
+(`UserAccessHub\Clock`) at the start of each test.
 
 ## Static analysis
 

@@ -6,7 +6,7 @@
  * @package useraccesshub
  */
 
-define( 'ABSPATH', '/' );
-define( 'WPINC', 'wp-includes' );
+defined( 'ABSPATH' ) || define( 'ABSPATH', '/' );
+defined( 'WPINC' ) || define( 'WPINC', 'wp-includes' );
 define( 'USERACCESSHUB_VERSION', '2.0.0-dev' );
 define( 'USERACCESSHUB_FILE', dirname( __DIR__ ) . '/useraccesshub.php' );

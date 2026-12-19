@@ -15,6 +15,12 @@
 	</rule>
 	<rule ref="WordPress-Docs"/>
 
+	<!-- Exception messages here are for the plugin's log: every exception is
+	     caught, and what visitors see is written separately and escaped. -->
+	<rule ref="WordPress.Security.EscapeOutput.ExceptionNotEscaped">
+		<severity>0</severity>
+	</rule>
+
 	<rule ref="WordPress.WP.I18n">
 		<properties>
 			<property name="text_domain" type="array">
@@ -53,6 +59,10 @@
 	</rule>
 	<rule ref="WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound">
 		<exclude-pattern>/tests/*</exclude-pattern>
+	</rule>
+	<!-- The bootstrap loads one of the two TestCase_Base classes. -->
+	<rule ref="Generic.Classes.DuplicateClassName">
+		<exclude-pattern>/tests/includes/*</exclude-pattern>
 	</rule>
 	<rule ref="WordPress.DB">
 		<exclude-pattern>/tests/*</exclude-pattern>
