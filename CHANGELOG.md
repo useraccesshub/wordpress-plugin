@@ -42,6 +42,9 @@ at "Not connected".
   WordPress's version, the active plugins and the active theme; plugins and
   themes whose Update URI isn't wordpress.org are marked custom. Other
   plugins' REST authentication errors don't apply to these endpoints.
+- When logins are stopped in the hub (the emergency stop), the hub's signed
+  request to /?rest_route=/useraccesshub/v1/logout logs out everyone who
+  logged in through it. Local accounts and one-time links aren't affected.
 - Users: a User Access Hub column (Linked, Blocked, —) and "Hub: linked"
   and "Hub: blocked" views. A linked account's profile says it logs in
   through the hub, keeps its email (it comes from the hub), has no

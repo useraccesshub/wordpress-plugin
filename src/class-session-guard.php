@@ -17,7 +17,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Blocking each way in one by one always misses one, so every request is
  * checked: a linked account is let in only with a session the hub made
  * (within the Login tab's session length) or a break-glass session (an
- * hour at most). Anything else is logged out, and a linked account
+ * hour at most), and not one from before an emergency stop (see Logouts).
+ * Anything else is logged out, and a linked account
  * authenticated without a session at all (application passwords, Basic
  * Auth and the like) is refused. The known ways in are also closed
  * explicitly, with clear messages: passwords, password resets and
@@ -194,7 +195,8 @@ final class Session_Guard {
 	public static function problem( $mark, $sub ) {
 		$now = Clock::now();
 		if ( is_array( $mark ) && isset( $mark['sso'], $mark['sub'] ) && is_int( $mark['sso'] ) && $mark['sub'] === $sub ) {
-			return $now - $mark['sso'] > Settings::session_lifetime() ? 'ended' : null;
+			$stopped = Logouts::covers( isset( $mark['iat'] ) ? $mark['iat'] : null );
+			return $stopped || $now - $mark['sso'] > Settings::session_lifetime() ? 'ended' : null;
 		}
 		if ( is_array( $mark ) && isset( $mark['break_glass'] ) && is_int( $mark['break_glass'] ) ) {
 			return $now - $mark['break_glass'] > self::BREAK_GLASS_LIFETIME ? 'break_glass' : null;

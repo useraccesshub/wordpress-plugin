@@ -17,8 +17,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * - login (GET): starts a login through the hub.
  * - sso (POST): the hub's form post with the token.
- * - verify, roles, notifications, packages (POST): the hub's signed
- *   requests. Each takes exactly one token type, and the token in
+ * - verify, roles, notifications, packages, logout (POST): the hub's
+ *   signed requests. Each takes exactly one token type, and the token in
  *   Authorization: Bearer must be for this method, request target and
  *   body. A site that isn't connected, or is connected as another site,
  *   answers 409 not_connected, which tells the hub it was disconnected;
@@ -39,6 +39,7 @@ final class Rest {
 		'roles'         => 'roles',
 		'notifications' => 'notify',
 		'packages'      => 'packages',
+		'logout'        => 'logout',
 	);
 
 	/**
@@ -116,7 +117,7 @@ final class Rest {
 			return self::error( 413, 'too_large', 'The body is too large.' );
 		}
 		try {
-			Plugin::token_verifier()->verify_request(
+			$claims = Plugin::token_verifier()->verify_request(
 				(string) $request->get_header( 'authorization' ),
 				$request->get_method(),
 				self::target(),
@@ -171,6 +172,14 @@ final class Rest {
 						'applied'  => $applied,
 					)
 				);
+			case 'logout':
+				// An emergency stop: log out everyone the hub logged in.
+				$ended = Logouts::apply( isset( $decoded['before'] ) ? $decoded['before'] : null, (int) $claims['iat'] );
+				if ( null === $ended ) {
+					return self::error( 400, 'invalid_body', 'Send before as a Unix time that has passed.' );
+				}
+				$checks->record_message( 'logout' );
+				return new \WP_REST_Response( array( 'ended' => $ended ) );
 			default:
 				$checks->record_message( 'package report' );
 				return new \WP_REST_Response(
@@ -256,6 +265,7 @@ final class Rest {
 			array(
 				'sso' => Clock::now(),
 				'sub' => $result['sub'],
+				'iat' => $result['iat'],
 			),
 			Settings::session_lifetime()
 		);

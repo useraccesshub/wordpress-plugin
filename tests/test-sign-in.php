@@ -9,6 +9,7 @@ namespace UserAccessHub\Tests;
 
 use UserAccessHub\Accounts;
 use UserAccessHub\Login_Page;
+use UserAccessHub\Logouts;
 use UserAccessHub\Origins;
 use UserAccessHub\Plugin;
 use UserAccessHub\Sessions;
@@ -88,7 +89,7 @@ class Test_Sign_In extends TestCase {
 	 * Starts and finishes a login.
 	 *
 	 * @param array<string, mixed> $claims The person's claims.
-	 * @return array{user: \WP_User, return_to: string, sub: string}
+	 * @return array{user: \WP_User, return_to: string, sub: string, iat: int}
 	 */
 	private function log_in( array $claims = array() ) {
 		$query = $this->start();
@@ -333,6 +334,31 @@ class Test_Sign_In extends TestCase {
 	}
 
 	/**
+	 * An emergency stop: from the token, or already known.
+	 */
+	public function test_logged_out() {
+		// A stop this site wasn't told about comes with the next login.
+		$this->log_in( array( 'logout_before' => self::NOW - 1 ) );
+		$this->assertTrue( Logouts::covers( self::NOW - 1 ) );
+		$this->assertFalse( Logouts::covers( self::NOW ), "The new login isn't ended." );
+		// One that isn't valid is ignored.
+		$this->log_in( array( 'logout_before' => self::NOW + 9999 ) );
+		$this->assertFalse( Logouts::covers( self::NOW ) );
+
+		// A token from just before the stop is no use after it.
+		Logouts::apply( self::NOW, self::NOW );
+		$this->assertRefused(
+			'logged_out',
+			function () {
+				$this->log_in( array() );
+			}
+		);
+		$this->assertArrayHasKey( 'logged_out', Login_Page::messages() );
+		$this->advance( 1 );
+		$this->log_in( array( 'iat' => self::NOW + 1 ) );
+	}
+
+	/**
 	 * The endpoints: login sets the cookie and goes to the hub; sso logs in
 	 * with a marked session and goes back.
 	 */
@@ -367,6 +393,7 @@ class Test_Sign_In extends TestCase {
 			array(
 				'sso' => self::NOW,
 				'sub' => 'uahu_01jfakeperson000000000000a',
+				'iat' => self::NOW,
 			),
 			$sessions[0][ Sessions::KEY ]
 		);

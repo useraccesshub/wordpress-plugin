@@ -9,13 +9,15 @@ namespace UserAccessHub\Tests;
 
 use UserAccessHub\Accounts;
 use UserAccessHub\Base64url;
+use UserAccessHub\Logouts;
 use UserAccessHub\Managed_Roles;
 use UserAccessHub\Packages;
 use UserAccessHub\Plugin;
 use UserAccessHub\Rest;
+use UserAccessHub\Sessions;
 
 /**
- * Rest: verify, roles, notifications and packages.
+ * Rest: verify, roles, notifications, packages and logout.
  */
 class Test_Rest extends TestCase {
 
@@ -129,6 +131,78 @@ class Test_Rest extends TestCase {
 		$this->assertTrue( $roles[0]['admin_level'] );
 		$this->assertFalse( $roles[1]['admin_level'] );
 		$this->assertSame( self::NOW, ( new Managed_Roles() )->last_read() );
+	}
+
+	/**
+	 * An emergency stop ends the sessions the hub made, and only those.
+	 */
+	public function test_logout() {
+		$linked = self::factory()->user->create( array( 'role' => 'editor' ) );
+		$gone   = self::factory()->user->create( array( 'role' => 'editor' ) );
+		$local  = self::factory()->user->create( array( 'role' => 'editor' ) );
+		update_user_meta( $linked, Accounts::META_SUB, self::SUB );
+		update_user_meta( $gone, Accounts::META_SUB, 'uahu_01jfakeperson000000000000b' );
+		$before = self::NOW - 10;
+		// The site's own clock (sso) is an hour out, which doesn't matter.
+		$mark = array(
+			'sso' => self::NOW + 3600,
+			'sub' => self::SUB,
+		);
+		$hub  = static function ( $iat ) use ( $mark ) {
+			return array( Sessions::KEY => array_merge( $mark, array( 'iat' => $iat ) ) );
+		};
+		update_user_meta(
+			$linked,
+			'session_tokens',
+			array(
+				'before'  => $hub( $before - 1 ),
+				'same'    => $hub( $before ),
+				'after'   => $hub( $before + 1 ),
+				'unknown' => array( Sessions::KEY => $mark ),
+				'glass'   => array( Sessions::KEY => array( 'break_glass' => self::NOW - 60 ) ),
+			)
+		);
+		update_user_meta( $gone, 'session_tokens', array( 'before' => $hub( $before - 1 ) ) );
+		update_user_meta( $local, 'session_tokens', array( 'before' => $hub( $before - 1 ) ) );
+
+		foreach ( array( null, 'soon', 0, -1, 1.5, array(), self::NOW + 3600 ) as $bad ) {
+			$this->assertSame( 400, $this->send( 'logout', array( 'before' => $bad ), 'uah-logout+jwt' )->get_status() );
+		}
+		$this->assertSame( 401, $this->send( 'logout', array( 'before' => $before ), 'uah-notify+jwt' )->get_status() );
+		$this->assertFalse( Logouts::covers( 1 ), 'Nothing until the hub says so.' );
+		$this->assertFalse( Logouts::covers( null ) );
+
+		$response = $this->send( 'logout', array( 'before' => $before ), 'uah-logout+jwt' );
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( array( 'ended' => 4 ), $response->get_data() );
+		$this->assertSame( array( 'after', 'glass' ), array_keys( get_user_meta( $linked, 'session_tokens', true ) ) );
+		$this->assertSame( '', get_user_meta( $gone, 'session_tokens', true ) );
+		$this->assertSame( array( 'before' ), array_keys( get_user_meta( $local, 'session_tokens', true ) ), "Accounts that aren't linked are left alone." );
+		$this->assertSame( array( 'editor' ), get_userdata( $linked )->roles );
+
+		// Repeated and earlier messages end nothing more.
+		$this->assertSame( array( 'ended' => 0 ), $this->send( 'logout', array( 'before' => $before ), 'uah-logout+jwt' )->get_data() );
+		$this->assertSame( array( 'ended' => 0 ), $this->send( 'logout', array( 'before' => $before - 500 ), 'uah-logout+jwt' )->get_data() );
+		$this->assertTrue( Logouts::covers( $before ), "An earlier time doesn't replace a later one." );
+		$this->assertTrue( Logouts::covers( null ), "A session that doesn't say when." );
+		$this->assertFalse( Logouts::covers( $before + 1 ) );
+		// Read from the database, whatever a cache says.
+		wp_cache_set( Logouts::OPTION, 1, 'options' );
+		$this->assertTrue( Logouts::covers( $before ) );
+	}
+
+	/**
+	 * Sessions another plugin keeps elsewhere are left to the guard.
+	 */
+	public function test_logout_other_storage() {
+		$other = static function () {
+			return 'Some_Other_Session_Tokens';
+		};
+		add_filter( 'session_token_manager', $other );
+		$response = $this->send( 'logout', array( 'before' => self::NOW ), 'uah-logout+jwt' );
+		remove_filter( 'session_token_manager', $other );
+		$this->assertSame( array( 'ended' => 0 ), $response->get_data() );
+		$this->assertTrue( Logouts::covers( self::NOW ) );
 	}
 
 	/**

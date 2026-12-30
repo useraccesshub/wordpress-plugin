@@ -49,6 +49,7 @@ final class Login_Page {
 			/* translators: %s: the site's name. */
 			'no_role'       => sprintf( __( "Your User Access Hub account doesn't have a role on %s at the moment. Ask the person who manages this site in User Access Hub to give you a role.", 'useraccesshub' ), get_bloginfo( 'name' ) ),
 			'conflict'      => __( 'An account here with your email address is linked to another User Access Hub account. Ask a site administrator.', 'useraccesshub' ),
+			'logged_out'    => __( 'Everyone was logged out of this site while you were logging in. Try again.', 'useraccesshub' ),
 			'password'      => __( "Accounts linked to User Access Hub can't log in with a password. Use Log in with User Access Hub.", 'useraccesshub' ),
 			'ended'         => __( 'Your login session ended. Log in with User Access Hub again.', 'useraccesshub' ),
 			'break_glass'   => __( 'Your one-time login session ended after an hour.', 'useraccesshub' ),

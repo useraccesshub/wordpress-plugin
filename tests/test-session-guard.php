@@ -8,6 +8,7 @@
 namespace UserAccessHub\Tests;
 
 use UserAccessHub\Accounts;
+use UserAccessHub\Logouts;
 use UserAccessHub\Session_Guard;
 use UserAccessHub\Sessions;
 use UserAccessHub\Settings;
@@ -96,6 +97,31 @@ class Test_Session_Guard extends TestCase {
 		$this->advance( Settings::session_lifetime() + 1 );
 		$this->assertFalse( $this->current() );
 		$this->assertNull( \WP_Session_Tokens::get_instance( $this->user->ID )->get( $token ) );
+	}
+
+	/**
+	 * A session from before everyone was logged out ends; break-glass and
+	 * later ones don't.
+	 */
+	public function test_logged_out() {
+		$before = self::NOW - 100;
+		$mark   = array(
+			'sso' => self::NOW,
+			'sub' => self::SUB,
+		);
+		$old    = array_merge( $mark, array( 'iat' => $before ) );
+		$later  = array_merge( $mark, array( 'iat' => $before + 1 ) );
+		// The time alone, as if the message missed the session.
+		update_option( Logouts::OPTION, $before, false );
+		$this->session( $mark );
+		$this->assertFalse( $this->current() );
+		$this->session( $old );
+		$this->assertFalse( $this->current() );
+		$this->assertSame( 'ended', Session_Guard::problem( $old, self::SUB ) );
+		$this->session( $later );
+		$this->assertSame( $this->user->ID, $this->current() );
+		$this->session( array( 'break_glass' => self::NOW - 200 ) );
+		$this->assertSame( $this->user->ID, $this->current() );
 	}
 
 	/**

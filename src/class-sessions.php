@@ -15,8 +15,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Logging in, marking how a session was made, and ending sessions.
  *
  * A session made by a login through the hub carries
- * ['useraccesshub' => ['sso' => time, 'sub' => hub user ID]] in its
- * session token's information, and a break-glass session
+ * ['useraccesshub' => ['sso' => time, 'sub' => hub user ID, 'iat' => when
+ * the hub issued the login token, on its clock]] in its session token's
+ * information, and a break-glass session
  * ['useraccesshub' => ['break_glass' => time]]. The session guard (#9)
  * refuses linked accounts' sessions without either.
  */

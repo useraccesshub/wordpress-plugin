@@ -138,7 +138,7 @@ final class Sign_In {
 	 * @param mixed $state  The posted state.
 	 * @param mixed $cookie The state cookie.
 	 * @param mixed $token  The posted token.
-	 * @return array{user: \WP_User, return_to: string, sub: string}
+	 * @return array{user: \WP_User, return_to: string, sub: string, iat: int}
 	 * @throws Sign_In_Refused When the login is refused.
 	 */
 	public function finish( $state, $cookie, $token ) {
@@ -166,6 +166,14 @@ final class Sign_In {
 		} catch ( Invalid_Token $e ) {
 			throw new Sign_In_Refused( 'expired' === $e->reason ? 'expired' : 'invalid', 'The token failed a check (' . $e->reason . '): ' . $e->getMessage() );
 		}
+		// An emergency stop this site wasn't told about: end the old sessions
+		// before the new one starts. A token from before a stop is refused.
+		if ( isset( $claims['logout_before'] ) ) {
+			Logouts::apply( $claims['logout_before'], $claims['iat'] );
+		}
+		if ( Logouts::covers( $claims['iat'] ) ) {
+			throw new Sign_In_Refused( 'logged_out', 'The token is from before everyone was logged out.' );
+		}
 		// Changes waiting for this environment, the person's own included,
 		// then the person's current state from the token.
 		$changes = isset( $claims['changes'] ) && is_array( $claims['changes'] ) ? array_slice( $claims['changes'], 0, self::MAX_CHANGES ) : array();
@@ -179,6 +187,7 @@ final class Sign_In {
 			'user'      => $user,
 			'return_to' => (string) $started['return_to'],
 			'sub'       => (string) $claims['sub'],
+			'iat'       => (int) $claims['iat'],
 		);
 	}
 
